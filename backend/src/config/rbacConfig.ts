@@ -4,7 +4,9 @@ import { Permission, RBACResult } from "../types/rbacTypes";
 
 export { Permission, RBACResult };
 
-export const ROLE_PERMISSIONS: Record<MemberRole, Permission[]> = {
+export const ROLE_PERMISSIONS: Readonly<
+  Record<MemberRole, ReadonlyArray<Permission>>
+> = {
   OWNER: [
     "VIEW_WORKSPACE",
     "CREATE_CHANNEL",
@@ -22,11 +24,7 @@ export const ROLE_PERMISSIONS: Record<MemberRole, Permission[]> = {
     "MANAGE_MESSAGES",
     "CREATE_MESSAGE",
   ],
-  MEMBER: [
-    "VIEW_WORKSPACE",
-    "CREATE_CHANNEL",
-    "CREATE_MESSAGE",
-  ],
+  MEMBER: ["VIEW_WORKSPACE", "CREATE_CHANNEL", "CREATE_MESSAGE"],
   GUEST: ["VIEW_WORKSPACE"],
 };
 
@@ -58,4 +56,3 @@ export const authorizeRBAC = async (
 
   return { allowed: true, role: member.role };
 };
-

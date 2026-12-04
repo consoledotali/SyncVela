@@ -5,6 +5,13 @@ import { RateLimitOptions } from "../types/commonTypes";
 
 export { RateLimitOptions };
 
+interface RateLimitInfo {
+  limit: number;
+  current: number;
+  remaining: number;
+  resetTime?: Date;
+}
+
 function createDistributedLimiter({
   windowMs,
   limit,
@@ -18,7 +25,9 @@ function createDistributedLimiter({
         sendCommand: async (...args: string[]) => {
           const ready = await ensureRedisReady();
           if (!ready) {
-            throw new Error("Redis is unavailable for distributed rate limiting");
+            throw new Error(
+              "Redis is unavailable for distributed rate limiting",
+            );
           }
           return client.sendCommand(args);
         },
@@ -31,11 +40,15 @@ function createDistributedLimiter({
     standardHeaders: "draft-8",
     legacyHeaders: false,
     skipSuccessfulRequests,
-    handler: (_request, response, _next, options) => {
-      const retryAfterSeconds = Math.max(
-        1,
-        Math.ceil(options.windowMs / 1000),
-      );
+    handler: (request, response, _next, options) => {
+      const resetTime = (
+        request as typeof request & { rateLimit?: RateLimitInfo }
+      ).rateLimit?.resetTime;
+      const remainingMs = resetTime
+        ? Math.max(0, resetTime.getTime() - Date.now())
+        : options.windowMs;
+      const retryAfterSeconds = Math.max(1, Math.ceil(remainingMs / 1000));
+
       response.status(options.statusCode).json({
         error: "Too many attempts. Please wait before trying again.",
         retryAfterSeconds,
@@ -76,4 +89,3 @@ export const mutationRateLimit = createDistributedLimiter({
   windowMs: 60 * 1000,
   limit: 120,
 });
-
